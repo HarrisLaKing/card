@@ -124,7 +124,8 @@ var U={};['P','V','M','f'].forEach(function(n){U[n]=gl.getUniformLocation(pg,n);
 var tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
 gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-s.requestReferenceSpace('local').then(function(r){ref=r;return s.requestReferenceSpace('viewer');}).then(function(vs){return s.requestHitTestSource({space:vs});}).then(function(h){hts=h;}).catch(function(){});
+var ff='starting';  // floor finder state, shown in the hint so King can tell us what his phone did
+s.requestReferenceSpace('local').then(function(r){ref=r;return s.requestReferenceSpace('viewer');}).then(function(vs){return s.requestHitTestSource({space:vs,entityTypes:['plane','point']}).catch(function(){return s.requestHitTestSource({space:vs});});}).then(function(h){hts=h;ff='looking';}).catch(function(e){ff='off ('+((e&&e.name)||'error')+')';});
 xui.addEventListener('beforexrselect',stopSel);
 function place(p){pos=p;fv.currentTime=0;fv.muted=false;fv.play().catch(function(){fv.muted=true;fv.play().catch(function(){});});}
 fv.addEventListener('ended',function(){fv.muted=true;fv.play().catch(function(){});});
@@ -143,12 +144,12 @@ var m=vp.transform.matrix,fl=Math.hypot(m[8],m[10])||1;camP=[m[12],m[13],m[14]];
 ret=null;if(hts){var hr=fr.getHitTestResults(hts);if(hr.length){var hp=hr[0].getPose(ref);if(hp){ret=Array.prototype.slice.call(hp.transform.matrix);}}}
 if(pos){say(xhint,'Tap another spot to move me.');}
 else if(ret){say(xhint,'Tap to place me on the ring.');}
-else{say(xhint,Date.now()-t0>6000?'Tap anywhere and I’ll appear there.':'Tap anywhere to place me. Aim at the floor and I’ll stand on it. Your camera stays on your device.');}
+else{say(xhint,Date.now()-t0>6000?'Tap anywhere and I’ll appear there. (Floor finder: '+ff+')':'Tap anywhere to place me. Aim at the floor and I’ll stand on it. Your camera stays on your device.');}
 say(xcap,pos?line(D.ar.captions,fv.currentTime):'');
 if(pos&&fv.readyState>=2){gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fv);}
 var k=big?1:0.25,Mf=null,Mr=null;
 if(pos){var a=Math.atan2(camP[0]-pos[0],camP[2]-pos[2]),cs=Math.cos(a),sn=Math.sin(a),w=W*k,h=H*k;Mf=[cs*w,0,-sn*w,0,0,h,0,0,sn,0,cs,0,pos[0],pos[1],pos[2],1];}
-if(ret){Mr=ret.slice();var rs=big?0.45:0.15;for(var j=0;j<12;j++){Mr[j]*=rs;}}
+if(ret){var rs=big?0.45:0.15;Mr=[rs,0,0,0,0,rs,0,0,0,0,rs,0,ret[12],ret[13],ret[14],1];}  // flat ring: point hits have no useful tilt
 for(var i=0;i<vp.views.length;i++){var vw=vp.views[i],q=bl.getViewport(vw);gl.viewport(q.x,q.y,q.width,q.height);
 gl.uniformMatrix4fv(U.P,false,vw.projectionMatrix);gl.uniformMatrix4fv(U.V,false,vw.transform.inverse.matrix);
 if(Mr){gl.uniform1f(U.f,1);gl.uniformMatrix4fv(U.M,false,Mr);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
