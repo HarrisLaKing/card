@@ -128,7 +128,10 @@ s.requestReferenceSpace('local').then(function(r){ref=r;return s.requestReferenc
 xui.addEventListener('beforexrselect',stopSel);
 function place(p){pos=p;fv.currentTime=0;fv.muted=false;fv.play().catch(function(){fv.muted=true;fv.play().catch(function(){});});}
 fv.addEventListener('ended',function(){fv.muted=true;fv.play().catch(function(){});});
-s.addEventListener('select',function(){if(ret){place([ret[12],ret[13],ret[14]]);}});
+s.addEventListener('select',function(ev){if(ret){place([ret[12],ret[13],ret[14]]);return;}
+// King 2026-12-18: no surface found? A tap still places me, floating where the tap points.
+var o=camP,d=[fwd[0],-0.15,fwd[1]];try{var tp=ev.frame.getPose(ev.inputSource.targetRaySpace,ref);if(tp){var tm=tp.transform.matrix;o=[tm[12],tm[13],tm[14]];d=[-tm[8],-tm[9],-tm[10]];}}catch(e){}
+var dl=Math.hypot(d[0],d[1],d[2])||1,k=big?1:0.25,r=big?2.4:0.7;place([o[0]+d[0]/dl*r,o[1]+d[1]/dl*r-H*k*0.5,o[2]+d[2]/dl*r]);});
 xhere.onclick=function(){var d=big?1.6:0.6;place([camP[0]+fwd[0]*d,camP[1]-(big?1.3:0.3),camP[2]+fwd[1]*d]);};
 xsz.onclick=function(){big=!big;xsz.textContent=big?'Make me smaller':'Make me life size';};
 xx.onclick=function(){s.end();};
@@ -140,7 +143,7 @@ var m=vp.transform.matrix,fl=Math.hypot(m[8],m[10])||1;camP=[m[12],m[13],m[14]];
 ret=null;if(hts){var hr=fr.getHitTestResults(hts);if(hr.length){var hp=hr[0].getPose(ref);if(hp){ret=Array.prototype.slice.call(hp.transform.matrix);}}}
 if(pos){say(xhint,'Tap another spot to move me.');}
 else if(ret){say(xhint,'Tap to place me on the ring.');}
-else{say(xhint,Date.now()-t0>6000?'No surface yet. Move your phone slowly, or tap “Put me in front of you”.':'Point your phone at the floor or a table and move it slowly. Your camera stays on your device.');}
+else{say(xhint,Date.now()-t0>6000?'Tap anywhere and I’ll appear there.':'Tap anywhere to place me. Aim at the floor and I’ll stand on it. Your camera stays on your device.');}
 say(xcap,pos?line(D.ar.captions,fv.currentTime):'');
 if(pos&&fv.readyState>=2){gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fv);}
 var k=big?1:0.25,Mf=null,Mr=null;
