@@ -30,9 +30,72 @@ li{margin:.15rem 0}
 section a.go{font-weight:600;color:var(--accent)}
 .tag{font-weight:700}
 .todo{background:#FFE58A;color:#1C1C1C;padding:0 .3rem;border-radius:4px;font-weight:600}
+.intro{position:relative;background:#10233a;color:#fff;min-height:88vh;min-height:88svh;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 1rem;overflow:hidden}
+.intro .stage{position:relative;width:100%;max-width:30rem}
+.intro video{width:100%;max-height:78svh;object-fit:contain;display:block}
+.intro .side{position:absolute;right:1.5%;top:12%;bottom:4%;width:29%;display:flex;flex-direction:column;justify-content:center;gap:.55rem;overflow-y:auto}
+.intro .cap,.arv .cap{min-height:3.2em;max-width:26rem;margin:.4rem 1rem .4rem;text-align:center;font-size:1.05rem;line-height:1.4;color:#E6F7FF;text-shadow:0 0 8px rgba(90,230,255,.6)}
+.intro .side button,.intro .side a,.arv button{min-height:48px;padding:.45rem .4rem;border-radius:12px;font-weight:600;font-size:1rem;line-height:1.2;font-family:inherit;border:2px solid #7FE7FF;background:rgba(16,35,58,.6);color:#E6F7FF;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.intro .side [hidden]{display:none}
+.intro a.scroll{color:#7FE7FF;text-decoration:none;font-weight:600;padding:.3rem 1rem;min-height:44px;display:flex;flex-direction:column;align-items:center}
+.intro a.scroll span{width:.8rem;height:.8rem;margin-top:.2rem;border-right:3px solid #7FE7FF;border-bottom:3px solid #7FE7FF;transform:rotate(45deg);animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(5px) rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){.intro a.scroll span{animation:none}}
+.intro button:focus-visible,.intro a:focus-visible,.arv button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.arv{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 0 1rem}
+.arv[hidden],.arv button[hidden]{display:none}
+.arv canvas{position:absolute;inset:0;width:100%;height:100%}
+.arv video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.arv .note{position:absolute;top:.6rem;left:.6rem;right:.6rem;margin:0;text-align:center;font-size:.9rem;color:#E6F7FF;background:rgba(0,0,0,.45);border-radius:10px;padding:.4rem .6rem}
+.arv .cap,.arv button{position:relative}
+.arv .cap{background:rgba(0,0,0,.45);border-radius:10px;padding:.2rem .6rem}
+.arv .cap:empty{background:none}
+.arv .row{position:relative;display:flex;gap:.6rem}
+.arv button{padding:.45rem 1.4rem}
 footer{text-align:center;color:var(--muted);margin-top:1.5rem}
 </style></head>
-<body><main>
+<body><header class="intro" aria-label="Video welcome from LaKing Harris">
+<div class="stage"><video id="hv" src="img/intro.mp4" poster="img/intro.jpg" muted loop playsinline preload="auto" aria-describedby="hcap"></video>
+<nav class="side" aria-label="Video options"><button type="button" id="hs">&#128266; Hear me</button><button type="button" id="hback" hidden>&#8634; Back to hello</button><button type="button" id="har">See me in AR</button><a href="#card">See my card</a></nav></div>
+<p class="cap" id="hcap" aria-live="off"></p>
+<a class="scroll" href="#card">Scroll to my card<span aria-hidden="true"></span></a>
+</header><div class="arv" id="arv" role="dialog" aria-modal="true" aria-label="See me in AR" hidden>
+<canvas id="arc" aria-hidden="true"></canvas><video id="cam" muted playsinline></video><video id="arh" playsinline loop preload="none"></video>
+<p class="note" id="arnote"></p><p class="cap" id="arcap"></p><div class="row"><button type="button" id="arp" hidden>&#9654; Play</button><button type="button" id="arx">Close</button></div></div>
+<script type="application/json" id="hdata">{"hello": {"video": "img/intro.mp4", "captions": [[0.0, 4.0, "Hey everyone, this is LaKing."], [4.0, 7.0, "I'm glad you opened up this business card."], [7.0, 10.0, "I would love to take a second and meet with you."], [10.0, 15.0, "If you want to go down and look at more information, I'd be glad to help."], [15.0, 17.5, "Have a good one!"]], "poster": "img/intro.jpg"}, "clips": [], "ar": {"video": "img/intro-ar.mp4", "captions": [[0.0, 4.0, "Hey everyone, this is LaKing."], [4.0, 7.0, "I'm glad you opened up this business card."], [7.0, 10.0, "I would love to take a second and meet with you."], [10.0, 15.0, "If you want to go down and look at more information, I'd be glad to help."], [15.0, 17.5, "Have a good one!"]]}}</script>
+<script>(function(){
+var D=JSON.parse(document.getElementById('hdata').textContent);
+var v=document.getElementById('hv'),cap=document.getElementById('hcap'),hs=document.getElementById('hs'),back=document.getElementById('hback'),cur=D.hello;
+var ON='\u{1F507} Mute',OFF='\u{1F50A} Hear me';
+function line(k,t){var x='';for(var j=0;j<k.length;j++){if(t>=k[j][0]&&t<k[j][1]){x=k[j][2];}}return x;}
+var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!still){v.play().catch(function(){});}
+v.addEventListener('timeupdate',function(){cap.textContent=line(cur.captions,v.currentTime);});
+function load(x,sound){cur=x;v.src=x.video;if(x.poster){v.poster=x.poster;}v.loop=(x===D.hello);v.muted=!sound;v.play().catch(function(){});hs.textContent=sound?ON:OFF;back.hidden=(x===D.hello);}
+hs.addEventListener('click',function(){if(v.muted||v.paused){v.muted=false;if(cur===D.hello){v.currentTime=0;}v.play();hs.textContent=ON;}else{v.muted=true;hs.textContent=OFF;}});
+back.addEventListener('click',function(){load(D.hello,false);});
+v.addEventListener('ended',function(){if(cur!==D.hello){load(D.hello,false);}});
+var cb=document.querySelectorAll('[data-clip]');
+for(var q=0;q<cb.length;q++){cb[q].addEventListener('click',function(){load(D.clips[+this.getAttribute('data-clip')],true);});}
+var har=document.getElementById('har');if(!har||!D.ar){return;}
+var box=document.getElementById('arv'),cv=document.getElementById('arc'),cx=cv.getContext('2d'),cam=document.getElementById('cam'),hv=document.getElementById('arh'),ac=document.getElementById('arcap'),note=document.getElementById('arnote'),raf=0,stream=null,pb=document.getElementById('arp');
+pb.addEventListener('click',function(){hv.play().then(function(){pb.hidden=true;}).catch(function(){});});
+function draw(){var r=window.devicePixelRatio||1,W=cv.clientWidth*r,H=cv.clientHeight*r;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+cx.globalCompositeOperation='source-over';cx.fillStyle='#000';cx.fillRect(0,0,W,H);
+if(stream&&cam.videoWidth){var s=Math.max(W/cam.videoWidth,H/cam.videoHeight),cw=cam.videoWidth*s,ch=cam.videoHeight*s;cx.drawImage(cam,(W-cw)/2,(H-ch)/2,cw,ch);cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(0,0,W,H);}
+if(hv.videoWidth){var hh=H*0.92,hw=hh*hv.videoWidth/hv.videoHeight;if(hw>W){hw=W;hh=hw*hv.videoHeight/hv.videoWidth;}cx.globalCompositeOperation='screen';cx.drawImage(hv,(W-hw)/2,H-hh,hw,hh);}
+ac.textContent=line(D.ar.captions,hv.currentTime);raf=requestAnimationFrame(draw);}
+function close(){box.hidden=true;document.body.style.overflow='';pb.hidden=true;cancelAnimationFrame(raf);hv.pause();if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}cam.srcObject=null;document.removeEventListener('keydown',esc);har.focus();}
+function esc(ev){if(ev.key==='Escape'){close();}}
+har.addEventListener('click',function(){v.muted=true;hs.textContent=OFF;v.pause();box.hidden=false;document.body.style.overflow='hidden';
+note.textContent='Your camera stays on your device. Nothing is recorded or sent.';
+hv.src=D.ar.video;hv.muted=false;hv.play().catch(function(){pb.hidden=false;});
+if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(s){stream=s;cam.srcObject=s;cam.play().catch(function(){});}).catch(function(){note.textContent='No camera allowed, so here I am on black. Nothing is recorded or sent.';});}
+else{note.textContent='This browser has no camera access, so here I am on black.';}
+document.addEventListener('keydown',esc);document.getElementById('arx').focus();raf=requestAnimationFrame(draw);});
+document.getElementById('arx').addEventListener('click',function(){close();v.play().catch(function(){});});
+})();</script>
+<main id="card">
 <div class="top"><img src="img/laking.jpg" alt="LaKing Harris" width="120" height="120">
 <h1>LaKing Harris</h1><p class="sub">Father · Educator · Leader</p><p class="tagline">Eternal Student. Connector. Builder.</p></div>
 <div class="actions">
