@@ -158,7 +158,7 @@ else{say(xhint,Date.now()-t0>6000?'Tap anywhere and I’ll appear there. (Floor 
 say(xcap,pos?line(D.ar.captions,fv.currentTime):'');
 if(pos&&fv.readyState>=2){gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fv);}
 var k=big?1:0.25,Mf=null,Mr=null;
-if(pos){var a=Math.atan2(camP[0]-pos[0],camP[2]-pos[2]),lag=0.61;if(fa===null){fa=a;}var dd=Math.atan2(Math.sin(a-fa),Math.cos(a-fa));if(dd>lag){fa=a-lag;}else if(dd<-lag){fa=a+lag;}
+if(pos){var a=Math.atan2(camP[0]-pos[0],camP[2]-pos[2]),lag=0.61;if(fa===null){fa=a;}var dd=Math.atan2(Math.sin(a-fa),Math.cos(a-fa));if(dd>lag){fa=a-lag;}else if(dd<-lag){fa=a+lag;}else{fa+=dd*0.015;}  // and drift back to face you over a few seconds
 var cs=Math.cos(fa),sn=Math.sin(fa),w=W*k,h=H*k;Mf=[cs*w,0,-sn*w,0,0,h,0,0,sn,0,cs,0,pos[0],pos[1],pos[2],1];}
 if(ret&&(!pos||Math.hypot(ret[12]-pos[0],ret[14]-pos[2])>(big?0.6:0.2))){var rs=big?0.45:0.15;Mr=[rs,0,0,0,0,rs,0,0,0,0,rs,0,ret[12],ret[13],ret[14],1];}  // flat ring: point hits have no useful tilt; hidden at my feet once I'm placed
 gl.uniform3f(U.S,W*k,H*k,0.3*k);  // 0.3 m, about a foot, from back to the tip of my nose at life size
