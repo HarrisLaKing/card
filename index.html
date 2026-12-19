@@ -65,7 +65,7 @@ footer{text-align:center;color:var(--muted);margin-top:1.5rem}
 <canvas id="arc" aria-hidden="true"></canvas><video id="cam" muted playsinline></video><video id="arh" playsinline loop preload="none"></video>
 <p class="note" id="arnote"></p><p class="cap" id="arcap"></p><div class="row"><button type="button" id="arp" hidden>&#9654; Play</button><button type="button" id="arx">Close</button></div></div>
 <div class="arv xr" id="xrui" hidden><p class="note" id="xrhint"></p><p class="cap" id="xrcap"></p><div class="row"><button type="button" id="xrsize">Make me smaller</button><button type="button" id="xrhere">Put me in front of you</button><button type="button" id="xrx">Close</button></div></div>
-<script type="application/json" id="hdata">{"hello": {"video": "img/intro.mp4", "captions": [[0.0, 4.0, "Hey everyone, this is LaKing."], [4.0, 7.0, "I'm glad you opened up this business card."], [7.0, 10.0, "I would love to take a second and meet with you."], [10.0, 15.0, "If you want to go down and look at more information, I'd be glad to help."], [15.0, 17.5, "Have a good one!"]], "poster": "img/intro.jpg"}, "clips": [], "ar": {"video": "img/intro-ar.mp4", "captions": [[0.0, 4.0, "Hey everyone, this is LaKing."], [4.0, 7.0, "I'm glad you opened up this business card."], [7.0, 10.0, "I would love to take a second and meet with you."], [10.0, 15.0, "If you want to go down and look at more information, I'd be glad to help."], [15.0, 17.5, "Have a good one!"]], "xr": "img/intro-xr.mp4", "usdz": "img/intro.usdz"}}</script>
+<script type="application/json" id="hdata">{"hello": {"video": "img/intro.mp4", "captions": [[0.0, 4.0, "Hey everyone, this is LaKing."], [4.0, 7.0, "I'm glad you opened up this business card."], [7.0, 10.0, "I would love to take a second and meet with you."], [10.0, 15.0, "If you want to go down and look at more information, I'd be glad to help."], [15.0, 17.5, "Have a good one!"]], "poster": "img/intro.jpg"}, "clips": [], "ar": {"video": "img/intro-ar.mp4", "captions": [[0.0, 4.0, "Hey everyone, this is LaKing."], [4.0, 7.0, "I'm glad you opened up this business card."], [7.0, 10.0, "I would love to take a second and meet with you."], [10.0, 15.0, "If you want to go down and look at more information, I'd be glad to help."], [15.0, 17.5, "Have a good one!"]], "xr": "img/intro-xr3d.mp4", "usdz": "img/intro-3d.usdz"}}</script>
 <script>(function(){
 var D=JSON.parse(document.getElementById('hdata').textContent);
 var v=document.getElementById('hv'),cap=document.getElementById('hcap'),hs=document.getElementById('hs'),back=document.getElementById('hback'),cur=D.hello;
@@ -115,19 +115,29 @@ var H=1.58,W=H*540/960,big=true,pos=null,ret=null,hts=null,ref=null,t0=Date.now(
 s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
 function sh(t,src){var o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);return o;}
 var pg=gl.createProgram();
-gl.attachShader(pg,sh(gl.VERTEX_SHADER,'attribute vec2 p;uniform mat4 P,V,M;uniform float f;varying vec2 u;varying float g;void main(){u=p;g=f;vec4 q=f>.5?vec4(p.x-.5,0.,.5-p.y,1.):vec4(p.x-.5,p.y,0.,1.);gl_Position=P*V*M*q;}'));
-gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;varying vec2 u;varying float g;void main(){if(g>.5){float d=length(u-.5)*2.;float a=smoothstep(.7,.8,d)*(1.-smoothstep(.9,1.,d));gl_FragColor=vec4(.5,.9,1.,1.)*a;}else{vec3 c=texture2D(t,vec2(u.x,1.-u.y)).rgb;gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b))*1.6,0.,1.));}}'));
+// King 2026-12-18: 3D, not 2D. The video's top 2/3 is the hologram, its bottom 1/3 a depth map (white = nearest).
+// The figure is a grid pushed toward the viewer by that depth, lit from the front so the shape reads.
+var R=gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)>0;  // no vertex texture reads: flat, as before
+var DT=960/1440;  // where the hologram ends and the depth map starts in the stacked video
+var zf=R?'float z(vec2 a){return texture2D(t,vec2(a.x,'+DT.toFixed(4)+'+.002+(1.-a.y)*'+(1/3-0.004).toFixed(4)+')).r;}':'float z(vec2 a){return 0.;}';
+gl.attachShader(pg,sh(gl.VERTEX_SHADER,'attribute vec2 p;uniform mat4 P,V,M;uniform float f;uniform vec3 S;uniform sampler2D t;varying vec2 u;varying float g,l;'+zf+'void main(){u=p;g=f;l=1.;vec4 q;if(f>.5){q=vec4(p.x-.5,0.,.5-p.y,1.);}else{float e=1./96.,c=z(p);q=vec4(p.x-.5,p.y,c*S.z,1.);vec3 n=normalize(cross(vec3(2.*e*S.x,0.,(z(p+vec2(e,0.))-z(p-vec2(e,0.)))*S.z),vec3(0.,2.*e*S.y,(z(p+vec2(0.,e))-z(p-vec2(0.,e)))*S.z)));l=.55+.6*max(dot(n,normalize(vec3(.35,.5,.8))),0.);}gl_Position=P*V*M*q;}'));
+gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;varying vec2 u;varying float g,l;void main(){if(g>.5){float d=length(u-.5)*2.;float a=smoothstep(.7,.8,d)*(1.-smoothstep(.9,1.,d));if(a<.01){discard;}gl_FragColor=vec4(.5,.9,1.,1.)*a;}else{vec3 c=texture2D(t,vec2(u.x,min((1.-u.y)*'+DT.toFixed(4)+','+(DT-0.002).toFixed(4)+'))).rgb;float a=clamp(max(c.r,max(c.g,c.b))*1.6,0.,1.);if(a<.04){discard;}gl_FragColor=vec4(min(c*l,vec3(1.)),a);}}'));
 gl.linkProgram(pg);if(!gl.getProgramParameter(pg,gl.LINK_STATUS)){throw new Error(gl.getProgramInfoLog(pg));}gl.useProgram(pg);
-gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
-var al=gl.getAttribLocation(pg,'p');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
-var U={};['P','V','M','f'].forEach(function(n){U[n]=gl.getUniformLocation(pg,n);});
+var rb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,rb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW);
+var GX=72,GY=128,gv=[],gi=[];for(var y=0;y<=GY;y++){for(var x=0;x<=GX;x++){gv.push(x/GX,y/GY);}}
+for(y=0;y<GY;y++){for(x=0;x<GX;x++){var o=y*(GX+1)+x;gi.push(o,o+1,o+GX+1,o+1,o+GX+2,o+GX+1);}}
+var gb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,gb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(gv),gl.STATIC_DRAW);
+var ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(gi),gl.STATIC_DRAW);
+var al=gl.getAttribLocation(pg,'p');gl.enableVertexAttribArray(al);
+var U={};['P','V','M','f','S'].forEach(function(n){U[n]=gl.getUniformLocation(pg,n);});
+var fa=null;  // the way I face; I turn toward you only when you walk more than 35 degrees around, so you can see my depth
 var tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
-gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);  // near parts of me hide far parts
 var ff='starting';  // floor finder state, shown in the hint so King can tell us what his phone did
 s.requestReferenceSpace('local').then(function(r){ref=r;return s.requestReferenceSpace('viewer');}).then(function(vs){return s.requestHitTestSource({space:vs,entityTypes:['plane','point']}).catch(function(){return s.requestHitTestSource({space:vs});});}).then(function(h){hts=h;ff='looking';}).catch(function(e){ff='off ('+((e&&e.name)||'error')+')';});
 xui.addEventListener('beforexrselect',stopSel);
-function place(p){pos=p;fv.currentTime=0;fv.muted=false;fv.play().catch(function(){fv.muted=true;fv.play().catch(function(){});});}
+function place(p){pos=p;fa=null;fv.currentTime=0;fv.muted=false;fv.play().catch(function(){fv.muted=true;fv.play().catch(function(){});});}
 fv.addEventListener('ended',function(){fv.muted=true;fv.play().catch(function(){});});
 s.addEventListener('select',function(ev){if(ret){place([ret[12],ret[13],ret[14]]);return;}
 // King 2026-12-18: no surface found? A tap still places me, floating where the tap points.
@@ -138,7 +148,7 @@ xsz.onclick=function(){big=!big;xsz.textContent=big?'Make me smaller':'Make me l
 xx.onclick=function(){s.end();};
 s.addEventListener('end',function(){fv.pause();fv.removeAttribute('src');fv.load();xui.hidden=true;xui.removeEventListener('beforexrselect',stopSel);big=true;xsz.textContent='Make me smaller';if(box.hidden){har.focus();v.play().catch(function(){});}});
 function frame(t,fr){s.requestAnimationFrame(frame);var bl=s.renderState.baseLayer;
-gl.bindFramebuffer(gl.FRAMEBUFFER,bl.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+gl.bindFramebuffer(gl.FRAMEBUFFER,bl.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 if(!ref){return;}var vp=fr.getViewerPose(ref);if(!vp){return;}
 var m=vp.transform.matrix,fl=Math.hypot(m[8],m[10])||1;camP=[m[12],m[13],m[14]];fwd=[-m[8]/fl,-m[10]/fl];
 ret=null;if(hts){var hr=fr.getHitTestResults(hts);if(hr.length){var hp=hr[0].getPose(ref);if(hp){ret=Array.prototype.slice.call(hp.transform.matrix);}}}
@@ -148,12 +158,14 @@ else{say(xhint,Date.now()-t0>6000?'Tap anywhere and I’ll appear there. (Floor 
 say(xcap,pos?line(D.ar.captions,fv.currentTime):'');
 if(pos&&fv.readyState>=2){gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fv);}
 var k=big?1:0.25,Mf=null,Mr=null;
-if(pos){var a=Math.atan2(camP[0]-pos[0],camP[2]-pos[2]),cs=Math.cos(a),sn=Math.sin(a),w=W*k,h=H*k;Mf=[cs*w,0,-sn*w,0,0,h,0,0,sn,0,cs,0,pos[0],pos[1],pos[2],1];}
-if(ret){var rs=big?0.45:0.15;Mr=[rs,0,0,0,0,rs,0,0,0,0,rs,0,ret[12],ret[13],ret[14],1];}  // flat ring: point hits have no useful tilt
+if(pos){var a=Math.atan2(camP[0]-pos[0],camP[2]-pos[2]),lag=0.61;if(fa===null){fa=a;}var dd=Math.atan2(Math.sin(a-fa),Math.cos(a-fa));if(dd>lag){fa=a-lag;}else if(dd<-lag){fa=a+lag;}
+var cs=Math.cos(fa),sn=Math.sin(fa),w=W*k,h=H*k;Mf=[cs*w,0,-sn*w,0,0,h,0,0,sn,0,cs,0,pos[0],pos[1],pos[2],1];}
+if(ret&&(!pos||Math.hypot(ret[12]-pos[0],ret[14]-pos[2])>(big?0.6:0.2))){var rs=big?0.45:0.15;Mr=[rs,0,0,0,0,rs,0,0,0,0,rs,0,ret[12],ret[13],ret[14],1];}  // flat ring: point hits have no useful tilt; hidden at my feet once I'm placed
+gl.uniform3f(U.S,W*k,H*k,0.3*k);  // 0.3 m, about a foot, from back to the tip of my nose at life size
 for(var i=0;i<vp.views.length;i++){var vw=vp.views[i],q=bl.getViewport(vw);gl.viewport(q.x,q.y,q.width,q.height);
 gl.uniformMatrix4fv(U.P,false,vw.projectionMatrix);gl.uniformMatrix4fv(U.V,false,vw.transform.inverse.matrix);
-if(Mr){gl.uniform1f(U.f,1);gl.uniformMatrix4fv(U.M,false,Mr);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
-if(Mf){gl.uniform1f(U.f,0);gl.uniformMatrix4fv(U.M,false,Mf);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}}}
+if(Mr){gl.uniform1f(U.f,1);gl.uniformMatrix4fv(U.M,false,Mr);gl.bindBuffer(gl.ARRAY_BUFFER,rb);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+if(Mf){gl.uniform1f(U.f,0);gl.uniformMatrix4fv(U.M,false,Mf);gl.bindBuffer(gl.ARRAY_BUFFER,gb);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);gl.drawElements(gl.TRIANGLES,gi.length,gl.UNSIGNED_SHORT,0);}}}
 s.requestAnimationFrame(frame);}
 har.addEventListener('click',function(){
 if(ql&&D.ar.usdz){var a=document.createElement('a');a.setAttribute('rel','ar');a.href=D.ar.usdz;a.appendChild(document.createElement('img'));a.click();return;}
